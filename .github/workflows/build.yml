@@ -1,0 +1,29 @@
+name: build
+on: push
+permissions:
+  contents: write
+jobs:
+  b:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -q *.zip -d s
+          cd s/HomeworkChecker
+          xcodebuild -project HomeworkChecker.xcodeproj -scheme HomeworkChecker -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/o CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir -p /tmp/Payload
+          cp -R /tmp/o/Build/Products/Release-iphoneos/HomeworkChecker.app /tmp/Payload/
+          cd /tmp
+          zip -qry "$GITHUB_WORKSPACE/HomeworkChecker-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: HomeworkChecker-unsigned.ipa
+      - if: success()
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git add -f HomeworkChecker-unsigned.ipa
+          git commit -m "build: unsigned ipa [skip ci]"
+          git push
